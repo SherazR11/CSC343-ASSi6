@@ -1,34 +1,48 @@
-#include <stdatomic.h>
+
+#include <stdio.h>
 #include <stdbool.h>
 #include <pthread.h>
 
-atomic_bool flag[2];
-atomic_int turn;
 
-void *process(void *arg) {
-    int i = *(int *)arg;
-    int j = 1 - i;
+volatile int turn;
+volatile bool flag[2];
 
-    while (1) {
-        flag[i] = true;
-        turn = j;
+void* process_0(void* arg) {
+    for (int k = 0; k < 5; k++) {
+        flag[0] = true;
+        turn = 1;
+        while (flag[1] && turn == 1);
 
-        while (flag[j] && turn == j) 
-            ; 
+        
+        printf("Process 0 in critical section\n");
 
-        flag[i] = false;
+        flag[0] = false;
     }
+    return NULL;
+}
+
+void* process_1(void* arg) {
+    for (int k = 0; k < 5; k++) {
+        flag[1] = true;
+        turn = 0;
+        while (flag[0] && turn == 0);
+
+        
+        printf("Process 1 in critical section\n");
+
+        flag[1] = false;
+    }
+    return NULL;
 }
 
 int main() {
-    pthread_t t1, t2;
-    int id1 = 0, id2 = 1;
+    pthread_t thread_0, thread_1;
 
-    pthread_create(&t1, NULL, process, &id1);
-    pthread_create(&t2, NULL, process, &id2);
+    pthread_create(&thread_0, NULL, process_0, NULL);
+    pthread_create(&thread_1, NULL, process_1, NULL);
 
-    pthread_join(t1, NULL);
-    pthread_join(t2, NULL);
+    pthread_join(thread_0, NULL);
+    pthread_join(thread_1, NULL);
 
     return 0;
 }
